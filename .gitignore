@@ -1,0 +1,13 @@
+# Generated visualizations (produced by the scripts; web/index.html is source)
+web/network-map.html
+web/world-map.html
+web/devices-map.html
+web/report.html
+web/timeline.html
+
+# Monitoring history
+web/history.jsonl
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームネットワーク マップ</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;flex-direction:column;
+       font-family:-apple-system,"Hiragino Sans","Segoe UI",sans-serif;background:#0d1117;color:#e6edf3}
+  header{padding:12px 20px;border-bottom:1px solid #21262d;display:flex;
+         align-items:center;gap:18px;flex-wrap:wrap}
+  h1{font-size:16px;margin:0}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
+  nav button{background:#161b22;color:#e6edf3;border:1px solid #30363d;
+             border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer}
+  nav button:hover{border-color:#58a6ff}
+  nav button.active{background:#1f6feb;border-color:#1f6feb;color:#fff}
+  .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .desc{font-size:12px;color:#8b949e}
+  #lang{background:#161b22;color:#e6edf3;border:1px solid #30363d;
+        border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+  #frame{flex:1;border:0;width:100%;background:#0d1117}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav id="nav"></nav>
+  <div class="right"><span class="desc" id="desc"></span><button id="lang"></button></div>
+</header>
+<iframe id="frame" title="map"></iframe>
+<script>
+const I18N = {
+  ja: {
+    title:"🛰️ ホームネットワーク マップ", toggle:"EN",
+    tabs:[
+      ["📡 経路レイヤー図","自宅→ISP→外部までのホップを段階表示（-q でロス/ジッター）"],
+      ["🌐 世界地図","各ホップを地図上にプロットした経路"],
+      ["🏠 宅内機器","LANに繋がった端末の一覧とスター図（-s で全数スキャン）"],
+      ["🩺 自動診断","二重NAT/NATタイプ/MTU/DNS/IPv6 の所見レポート"],
+      ["📈 監視タイムライン","経路・遅延・公開IP・新規機器の変化履歴"],
+    ],
+  },
+  en: {
+    title:"🛰️ Home Network Map", toggle:"日本語",
+    tabs:[
+      ["📡 Route layers","Hops from home to ISP to outside (-q adds loss/jitter)"],
+      ["🌐 World map","Each hop plotted on a world map"],
+      ["🏠 Devices","Devices on your LAN (-s for a full scan)"],
+      ["🩺 Diagnosis","Double-NAT / NAT type / MTU / DNS / IPv6 findings"],
+      ["📈 Monitoring","History of route, latency, public IP and new devices"],
+    ],
+  },
+};
+const FILES = ["network-map.html","world-map.html","devices-map.html","report.html","timeline.html"];
+let LANG = "ja";
+let cur = parseInt(location.hash.slice(1)) || 0;
+const nav = document.getElementById("nav");
+const frame = document.getElementById("frame");
+const desc = document.getElementById("desc");
+const t = k => I18N[LANG][k];
+
+function show(i){
+  cur = i;
+  // Carry the current language into the iframe so its initial render matches.
+  frame.src = FILES[i] + "?lang=" + LANG;
+  desc.textContent = t("tabs")[i][1];
+  [...nav.children].forEach((b,j)=>b.classList.toggle("active", i===j));
+  location.hash = i;
+}
+function setLabels(){
+  document.title = t("title");
+  document.getElementById("title").textContent = t("title");
+  document.getElementById("lang").textContent = t("toggle");
+  [...nav.children].forEach((b,i)=>{ b.textContent = t("tabs")[i][0]; });
+  desc.textContent = t("tabs")[cur][1];
+}
+function buildTabs(){
+  nav.innerHTML = "";
+  I18N.ja.tabs.forEach((_,i)=>{
+    const b=document.createElement("button");
+    b.onclick=()=>show(i);
+    nav.appendChild(b);
+  });
+}
+// The single header toggle drives both the dashboard chrome and the embedded
+// map (via postMessage), so the inner pages need no toggle of their own.
+document.getElementById("lang").addEventListener("click", ()=>{
+  LANG = (LANG==="ja") ? "en" : "ja";
+  document.documentElement.lang = LANG;
+  setLabels();
+  if (frame.contentWindow) frame.contentWindow.postMessage({ lang: LANG }, "*");
+});
+buildTabs();
+document.documentElement.lang = LANG;
+setLabels();
+show(cur);
+</script>
+</body>
+</html>
